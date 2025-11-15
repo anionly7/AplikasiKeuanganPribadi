@@ -1,21 +1,60 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
- */
 
-/**
- *
- * @author Axioo
- */
+import Controller.KeuanganPribadiController;
+import Model.Transaksi;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.PrintWriter;
+import java.sql.SQLException;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+
 public class KeuanganPribadiFrame extends javax.swing.JFrame {
-    
+
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(KeuanganPribadiFrame.class.getName());
 
-    /**
-     * Creates new form KeuanganPribadiFrame
-     */
+    private final KeuanganPribadiController controller = new KeuanganPribadiController();
+
     public KeuanganPribadiFrame() {
         initComponents();
+        setTitle("Aplikasi Keuangan Pribadi");
+        tampilData();
+        hitungSaldo();
+    }
+
+    //method untuk menampilkan data yg tersimpan didatabase, setiap kali aplikasi dijalankan
+    private void tampilData() {
+        DefaultTableModel model = new DefaultTableModel(new String[]{
+            "ID", "Tanggal", "Jenis", "Kategori", "Keterangan", "Jumlah"
+        }, 0);
+
+        try {
+            for (Transaksi t : controller.getSemuaTransaksi()) {
+                model.addRow(new Object[]{
+                    t.getId(), t.getTanggal(), t.getJenis(), t.getKategori(),
+                    t.getKeterangan(), "Rp " + formatRibuan(t.getJumlah())
+                });
+            }
+            tblRiwayat.setModel(model);
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
+        }
+    }
+
+    //method untuk mengubah format angka menjadi ribuan
+    private String formatRibuan(double angka) {
+        return String.format("%,d", (long) angka).replace(",", ".");
+    }
+
+    //method hitung saldo secara realtime dari database melalui controller
+    private void hitungSaldo() {
+        try {
+            double saldo = controller.hitungSaldo();
+            lblJmlhSaldo.setText("Rp " + String.format("%,.2f", saldo));
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage());
+        }
     }
 
     /**
@@ -48,10 +87,12 @@ public class KeuanganPribadiFrame extends javax.swing.JFrame {
         jPanel4 = new javax.swing.JPanel();
         lblRiwayat = new javax.swing.JLabel();
         jScrollPane2 = new javax.swing.JScrollPane();
-        jTable1 = new javax.swing.JTable();
+        tblRiwayat = new javax.swing.JTable();
         btnExport = new javax.swing.JButton();
         btnImport = new javax.swing.JButton();
         btnKeluar = new javax.swing.JButton();
+        lblCariJenis = new javax.swing.JLabel();
+        cmbCariJenis = new javax.swing.JComboBox<>();
         jPanel2 = new javax.swing.JPanel();
         lblJudul = new javax.swing.JLabel();
 
@@ -80,10 +121,10 @@ public class KeuanganPribadiFrame extends javax.swing.JFrame {
         lblKeterangan.setText("Keterangan :");
 
         cmbJenis.setFont(new java.awt.Font("SimSun", 0, 14)); // NOI18N
-        cmbJenis.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Pemasukan", "Pengeluaran" }));
+        cmbJenis.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Pemasukkan", "Pengeluaran" }));
 
         cmbKategori.setFont(new java.awt.Font("SimSun", 0, 14)); // NOI18N
-        cmbKategori.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Gaji", "Makanan/Minuman", "Pendidikan", "Hiburan", "Transportasi", "Tabungan" }));
+        cmbKategori.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Gaji", "Bonus", "Makanan/Minuman", "Pendidikan", "Hiburan", "Transportasi", "Tabungan", "Sehari-hari" }));
 
         txtAreaKet.setColumns(20);
         txtAreaKet.setFont(new java.awt.Font("SimSun", 0, 14)); // NOI18N
@@ -96,16 +137,31 @@ public class KeuanganPribadiFrame extends javax.swing.JFrame {
         btnTambah.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         btnTambah.setForeground(new java.awt.Color(255, 255, 255));
         btnTambah.setText("Tambah");
+        btnTambah.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnTambahActionPerformed(evt);
+            }
+        });
 
         btnEdit.setBackground(new java.awt.Color(0, 102, 255));
         btnEdit.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         btnEdit.setForeground(new java.awt.Color(255, 255, 255));
         btnEdit.setText("Edit");
+        btnEdit.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnEditActionPerformed(evt);
+            }
+        });
 
         btnHapus.setBackground(new java.awt.Color(0, 102, 255));
         btnHapus.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         btnHapus.setForeground(new java.awt.Color(255, 255, 255));
         btnHapus.setText("Hapus");
+        btnHapus.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnHapusActionPerformed(evt);
+            }
+        });
 
         jPanel3.setBackground(new java.awt.Color(255, 255, 255));
         jPanel3.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(6, 11, 255), 2));
@@ -123,11 +179,14 @@ public class KeuanganPribadiFrame extends javax.swing.JFrame {
         jPanel3Layout.setHorizontalGroup(
             jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel3Layout.createSequentialGroup()
-                .addGap(194, 194, 194)
                 .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblJmlhSaldo)
-                    .addComponent(lblSaldo))
-                .addContainerGap(200, Short.MAX_VALUE))
+                    .addGroup(jPanel3Layout.createSequentialGroup()
+                        .addGap(194, 194, 194)
+                        .addComponent(lblSaldo))
+                    .addGroup(jPanel3Layout.createSequentialGroup()
+                        .addGap(102, 102, 102)
+                        .addComponent(lblJmlhSaldo, javax.swing.GroupLayout.PREFERRED_SIZE, 293, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                .addContainerGap(112, Short.MAX_VALUE))
         );
         jPanel3Layout.setVerticalGroup(
             jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -144,7 +203,7 @@ public class KeuanganPribadiFrame extends javax.swing.JFrame {
         lblRiwayat.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         lblRiwayat.setText("Riwayat Transaksi :");
 
-        jTable1.setModel(new javax.swing.table.DefaultTableModel(
+        tblRiwayat.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
                 {null, null, null, null, null, null},
                 {null, null, null, null, null, null},
@@ -155,23 +214,53 @@ public class KeuanganPribadiFrame extends javax.swing.JFrame {
                 "Title 1", "Title 2", "Title 3", "Title 4", "Title 5", "Title 6"
             }
         ));
-        jTable1.setShowGrid(true);
-        jScrollPane2.setViewportView(jTable1);
+        tblRiwayat.setShowGrid(true);
+        tblRiwayat.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent evt) {
+                tblRiwayatMouseClicked(evt);
+            }
+        });
+        jScrollPane2.setViewportView(tblRiwayat);
 
         btnExport.setBackground(new java.awt.Color(0, 102, 255));
         btnExport.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         btnExport.setForeground(new java.awt.Color(255, 255, 255));
         btnExport.setText("Export");
+        btnExport.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnExportActionPerformed(evt);
+            }
+        });
 
         btnImport.setBackground(new java.awt.Color(0, 102, 255));
         btnImport.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         btnImport.setForeground(new java.awt.Color(255, 255, 255));
         btnImport.setText("Import");
+        btnImport.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnImportActionPerformed(evt);
+            }
+        });
 
         btnKeluar.setBackground(new java.awt.Color(255, 51, 51));
         btnKeluar.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
         btnKeluar.setForeground(new java.awt.Color(255, 255, 255));
         btnKeluar.setText("Keluar");
+        btnKeluar.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnKeluarActionPerformed(evt);
+            }
+        });
+
+        lblCariJenis.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
+        lblCariJenis.setText("Jenis :");
+
+        cmbCariJenis.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "Semua", "Pemasukkan", "Pengeluaran" }));
+        cmbCariJenis.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                cmbCariJenisActionPerformed(evt);
+            }
+        });
 
         javax.swing.GroupLayout jPanel4Layout = new javax.swing.GroupLayout(jPanel4);
         jPanel4.setLayout(jPanel4Layout);
@@ -179,22 +268,30 @@ public class KeuanganPribadiFrame extends javax.swing.JFrame {
             jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel4Layout.createSequentialGroup()
                 .addGap(14, 14, 14)
-                .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblRiwayat)
+                .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
                     .addGroup(jPanel4Layout.createSequentialGroup()
-                        .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 759, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addGap(50, 50, 50)
-                        .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(btnExport, javax.swing.GroupLayout.PREFERRED_SIZE, 130, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(btnImport, javax.swing.GroupLayout.PREFERRED_SIZE, 130, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(btnKeluar, javax.swing.GroupLayout.PREFERRED_SIZE, 130, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                        .addComponent(lblRiwayat)
+                        .addGap(344, 344, 344)
+                        .addComponent(lblCariJenis)
+                        .addGap(18, 18, 18)
+                        .addComponent(cmbCariJenis, 0, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                    .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 759, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(50, 50, 50)
+                .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(btnExport, javax.swing.GroupLayout.PREFERRED_SIZE, 130, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnImport, javax.swing.GroupLayout.PREFERRED_SIZE, 130, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnKeluar, javax.swing.GroupLayout.PREFERRED_SIZE, 130, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addContainerGap(23, Short.MAX_VALUE))
         );
         jPanel4Layout.setVerticalGroup(
             jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel4Layout.createSequentialGroup()
                 .addContainerGap()
-                .addComponent(lblRiwayat)
+                .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(cmbCariJenis, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, 26, Short.MAX_VALUE)
+                    .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                        .addComponent(lblRiwayat)
+                        .addComponent(lblCariJenis)))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addGroup(jPanel4Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(jScrollPane2, javax.swing.GroupLayout.PREFERRED_SIZE, 0, Short.MAX_VALUE)
@@ -202,7 +299,7 @@ public class KeuanganPribadiFrame extends javax.swing.JFrame {
                         .addComponent(btnExport, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
                         .addComponent(btnImport, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 119, Short.MAX_VALUE)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 116, Short.MAX_VALUE)
                         .addComponent(btnKeluar, javax.swing.GroupLayout.PREFERRED_SIZE, 35, javax.swing.GroupLayout.PREFERRED_SIZE)))
                 .addContainerGap())
         );
@@ -276,7 +373,7 @@ public class KeuanganPribadiFrame extends javax.swing.JFrame {
                                 .addComponent(lblKategori)
                                 .addComponent(cmbKategori, javax.swing.GroupLayout.PREFERRED_SIZE, 38, javax.swing.GroupLayout.PREFERRED_SIZE)))))
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(btnTambah, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(btnHapus, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(btnEdit, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE))
@@ -317,6 +414,347 @@ public class KeuanganPribadiFrame extends javax.swing.JFrame {
 
         pack();
     }// </editor-fold>//GEN-END:initComponents
+    
+    
+    private void btnTambahActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTambahActionPerformed
+        try {
+            //memastikan user sudah memilih tanggal di JDateChooser
+            if (dateChooserTgl.getDate() == null) {
+                JOptionPane.showMessageDialog(this, "Silakan pilih tanggal terlebih dahulu!");
+                return; // hentikan proses tambah transaksi
+            }
+
+            Transaksi t = new Transaksi();
+
+            //ambil tanggal dari JDateChooser
+            t.setTanggal(dateChooserTgl.getDate());
+
+            // Ambil data lain dari input form
+            t.setJenis(cmbJenis.getSelectedItem().toString());
+            t.setKategori(cmbKategori.getSelectedItem().toString());
+            t.setKeterangan(txtAreaKet.getText());
+            t.setJumlah(Double.parseDouble(txtJumlah.getText()));
+
+            //simpan data ke database lewat controller
+            controller.tambahTransaksi(t);
+
+            tampilData();
+            hitungSaldo();
+
+            //reset input setelah berhasil tambah
+            dateChooserTgl.setDate(null);
+            txtAreaKet.setText("");
+            txtJumlah.setText("");
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Terjadi kesalahan: " + e.getMessage());
+        }
+    }//GEN-LAST:event_btnTambahActionPerformed
+
+    //untuk fitur cari pada tabel berdasarkan jenis
+    private void cmbCariJenisActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cmbCariJenisActionPerformed
+        String jenis = cmbCariJenis.getSelectedItem().toString();
+
+        try {
+            if (jenis.equalsIgnoreCase("Semua")) {
+                tampilData(); // panggil method yang sudah ada
+                return;
+            }
+
+            DefaultTableModel model = new DefaultTableModel(new String[]{
+                "ID", "Tanggal", "Jenis", "Kategori", "Keterangan", "Jumlah"
+            }, 0);
+
+            for (Transaksi t : controller.cariTransaksiBerdasarkanJenis(jenis)) {
+                model.addRow(new Object[]{
+                    t.getId(), t.getTanggal(), t.getJenis(), t.getKategori(),
+                    t.getKeterangan(), t.getJumlah()
+                });
+            }
+
+            tblRiwayat.setModel(model);
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Gagal menampilkan data: " + e.getMessage());
+        }
+    }//GEN-LAST:event_cmbCariJenisActionPerformed
+
+    //method untuk mereset form
+    private void resetForm() {
+        dateChooserTgl.setDate(null);
+        cmbJenis.setSelectedIndex(0);
+        cmbKategori.setSelectedIndex(0);
+        txtAreaKet.setText("");
+        txtJumlah.setText("");
+    }
+
+    //method untuk mengedit data transaksi
+    private void editTransaksi() {
+        int baris = tblRiwayat.getSelectedRow();
+
+        if (baris < 0) {
+            JOptionPane.showMessageDialog(this, "Pilih data yang ingin diedit terlebih dahulu!");
+            return;
+        }
+
+        try {
+            //ambil ID dari tabel (kolom pertama)
+            int id = Integer.parseInt(tblRiwayat.getValueAt(baris, 0).toString());
+
+            if (dateChooserTgl.getDate() == null) {
+                JOptionPane.showMessageDialog(this, "Silakan pilih tanggal terlebih dahulu!");
+                return;
+            }
+
+            //membuat objek transaksi baru
+            Transaksi t = new Transaksi();
+            t.setId(id);
+            t.setTanggal(new java.sql.Date(dateChooserTgl.getDate().getTime()));
+            t.setJenis(cmbJenis.getSelectedItem().toString());
+            t.setKategori(cmbKategori.getSelectedItem().toString());
+            t.setKeterangan(txtAreaKet.getText());
+            t.setJumlah(Double.parseDouble(txtJumlah.getText()));
+
+            //update ke database lewat controller
+            controller.editTransaksi(t);
+            tampilData();
+            hitungSaldo();
+
+            //reset form setelah edit
+            resetForm();
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Gagal mengedit transaksi: " + e.getMessage());
+        }
+    }
+
+    //method untuk menghapus data transaksi
+    private void hapusTransaksi() {
+        int baris = tblRiwayat.getSelectedRow();
+
+        if (baris < 0) {
+            JOptionPane.showMessageDialog(this, "Pilih data yang ingin dihapus terlebih dahulu!");
+            return;
+        }
+
+        //ambil ID dari kolom pertama (kolom ID)
+        int id = Integer.parseInt(tblRiwayat.getValueAt(baris, 0).toString());
+
+        //konfirmasi sebelum menghapus
+        int konfirmasi = JOptionPane.showConfirmDialog(
+                this,
+                "Apakah Anda yakin ingin menghapus transaksi ini?",
+                "Konfirmasi Hapus",
+                JOptionPane.YES_NO_OPTION
+        );
+
+        if (konfirmasi == JOptionPane.YES_OPTION) {
+            try {
+                controller.hapusTransaksi(id); // panggil controller untuk hapus di database
+
+                tampilData();   // refresh tabel
+                hitungSaldo();  // perbarui saldo
+                resetForm();    // kosongkan form
+
+            } catch (Exception e) {
+                JOptionPane.showMessageDialog(this, "Gagal menghapus transaksi: " + e.getMessage());
+            }
+        }
+    }
+
+    //untuk menampilkan diform ketika data diklik
+    private void tblRiwayatMouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_tblRiwayatMouseClicked
+        int baris = tblRiwayat.getSelectedRow();
+        if (baris >= 0) {
+            try {
+                //ambil nilai dari setiap kolom di tabel
+                String id = tblRiwayat.getValueAt(baris, 0).toString();
+                String tanggalStr = tblRiwayat.getValueAt(baris, 1).toString();
+                String jenis = tblRiwayat.getValueAt(baris, 2).toString();
+                String kategori = tblRiwayat.getValueAt(baris, 3).toString();
+                String keterangan = tblRiwayat.getValueAt(baris, 4).toString();
+                String jumlah = tblRiwayat.getValueAt(baris, 5).toString();
+
+                //konversi tanggal dari String ke java.util.Date
+                java.sql.Date sqlDate = java.sql.Date.valueOf(tanggalStr);
+                dateChooserTgl.setDate(sqlDate);
+
+                //Isi kembali ke form
+                cmbJenis.setSelectedItem(jenis);
+                cmbKategori.setSelectedItem(kategori);
+                txtAreaKet.setText(keterangan);
+                txtJumlah.setText(jumlah);
+
+            } catch (Exception e) {
+                JOptionPane.showMessageDialog(this, "Gagal menampilkan data: " + e.getMessage());
+            }
+        }
+    }//GEN-LAST:event_tblRiwayatMouseClicked
+
+    //export data ke txt
+    private void exportToTXT() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Simpan Laporan TXT");
+        chooser.setSelectedFile(new File("Laporan_Transaksi.txt"));
+
+        int userSelection = chooser.showSaveDialog(this);
+        if (userSelection != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        File file = chooser.getSelectedFile();
+
+        try (PrintWriter writer = new PrintWriter(new FileWriter(file))) {
+
+            //menentukan lebar kolom
+            int wID = 4;
+            int wTanggal = 12;
+            int wJenis = 13;
+            int wKategori = 13;
+            int wKeterangan = 14;
+            int wJumlah = 15;
+
+            //memberikan header pada garis
+            String line = "+"
+                    + "-".repeat(wID) + "+"
+                    + "-".repeat(wTanggal) + "+"
+                    + "-".repeat(wJenis) + "+"
+                    + "-".repeat(wKategori) + "+"
+                    + "-".repeat(wKeterangan) + "+"
+                    + "-".repeat(wJumlah) + "+";
+
+            writer.println(line);
+
+            //memberikan header pada tabel
+            writer.printf("|%-4s|%-12s|%-13s|%-13s|%-14s|%-15s|%n",
+                    "ID", "Tanggal", "Jenis", "Kategori", "Keterangan", "Jumlah");
+
+            writer.println(line);
+
+            //mengisi data
+            for (int row = 0; row < tblRiwayat.getRowCount(); row++) {
+
+                String id = tblRiwayat.getValueAt(row, 0).toString();
+                String tanggal = tblRiwayat.getValueAt(row, 1).toString();
+                String jenis = tblRiwayat.getValueAt(row, 2).toString();
+                String kategori = tblRiwayat.getValueAt(row, 3).toString();
+                String ket = tblRiwayat.getValueAt(row, 4).toString();
+                String jumlah = tblRiwayat.getValueAt(row, 5).toString();
+
+                writer.printf("|%-4s|%-12s|%-13s|%-13s|%-14s|%-15s|%n",
+                        id, tanggal, jenis, kategori, ket, jumlah);
+            }
+
+            writer.println(line);
+            writer.println();
+            writer.println("Saldo Saat Ini: " + lblJmlhSaldo.getText());
+
+            JOptionPane.showMessageDialog(this,
+                    "Berhasil disimpan di:\n" + file.getAbsolutePath());
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Gagal ekspor TXT: " + e.getMessage());
+        }
+    }
+
+    //import dari txt
+    private void importFromTXTtoDatabase() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Pilih File TXT untuk Diimpor");
+
+        int result = chooser.showOpenDialog(this);
+        if (result != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+
+        File file = chooser.getSelectedFile();
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+
+            String line;
+            int importedCount = 0;
+            int skippedDuplicate = 0;
+
+            while ((line = reader.readLine()) != null) {
+
+                if (line.startsWith("+")) {
+                    continue;
+                }
+                if (line.trim().isEmpty()) {
+                    continue;
+                }
+                if (line.contains("ID") && line.contains("Tanggal")) {
+                    continue;
+                }
+                if (line.startsWith("Saldo")) {
+                    break;
+                }
+                if (!line.contains("|")) {
+                    continue;
+                }
+
+                String[] parts = line.split("\\|");
+                if (parts.length < 7) {
+                    continue;
+                }
+
+                String tanggalStr = parts[2].trim();
+                String jenis = parts[3].trim();
+                String kategori = parts[4].trim();
+                String ket = parts[5].trim();
+                String jumlahStr = parts[6].trim().replace("Rp", "").replace(".", "").trim();
+
+                java.sql.Date tanggal = java.sql.Date.valueOf(tanggalStr);
+                double jumlah = Double.parseDouble(jumlahStr);
+
+                Transaksi t = new Transaksi();
+                t.setTanggal(tanggal);
+                t.setJenis(jenis);
+                t.setKategori(kategori);
+                t.setKeterangan(ket);
+                t.setJumlah(jumlah);
+
+                //mencek duplikasi
+                if (controller.cekDuplikat(t)) {
+                    skippedDuplicate++;
+                    continue; //lewati data jika duplikat
+                }
+
+                //simpan jika tidak duplikat
+                controller.tambahTransaksi(t);
+                importedCount++;
+            }
+
+            JOptionPane.showMessageDialog(this, "Import berhasil!");
+              
+            tampilData();
+            hitungSaldo();
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Gagal import TXT: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    private void btnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnHapusActionPerformed
+        hapusTransaksi(); //panggil method hapusTransaksi() yg telah dibuat
+    }//GEN-LAST:event_btnHapusActionPerformed
+
+    private void btnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEditActionPerformed
+        editTransaksi(); //panggil method editTransaksi() yg telah dibuat
+    }//GEN-LAST:event_btnEditActionPerformed
+
+    private void btnKeluarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnKeluarActionPerformed
+        System.exit(0); //untuk keluar dari program aplikasi
+    }//GEN-LAST:event_btnKeluarActionPerformed
+
+    private void btnExportActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnExportActionPerformed
+        exportToTXT(); //panggil method exportTOTXT() yg telah dibuat
+    }//GEN-LAST:event_btnExportActionPerformed
+
+    private void btnImportActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnImportActionPerformed
+        importFromTXTtoDatabase(); //panggil method importFormTXTtoDatabase() yg telah dibuat
+    }//GEN-LAST:event_btnImportActionPerformed
 
     /**
      * @param args the command line arguments
@@ -350,6 +788,7 @@ public class KeuanganPribadiFrame extends javax.swing.JFrame {
     private javax.swing.JButton btnImport;
     private javax.swing.JButton btnKeluar;
     private javax.swing.JButton btnTambah;
+    private javax.swing.JComboBox<String> cmbCariJenis;
     private javax.swing.JComboBox<String> cmbJenis;
     private javax.swing.JComboBox<String> cmbKategori;
     private com.toedter.calendar.JDateChooser dateChooserTgl;
@@ -359,7 +798,7 @@ public class KeuanganPribadiFrame extends javax.swing.JFrame {
     private javax.swing.JPanel jPanel4;
     private javax.swing.JScrollPane jScrollPane1;
     private javax.swing.JScrollPane jScrollPane2;
-    private javax.swing.JTable jTable1;
+    private javax.swing.JLabel lblCariJenis;
     private javax.swing.JLabel lblJenis;
     private javax.swing.JLabel lblJmlhSaldo;
     private javax.swing.JLabel lblJudul;
@@ -369,6 +808,7 @@ public class KeuanganPribadiFrame extends javax.swing.JFrame {
     private javax.swing.JLabel lblRiwayat;
     private javax.swing.JLabel lblSaldo;
     private javax.swing.JLabel lblTanggal;
+    private javax.swing.JTable tblRiwayat;
     private javax.swing.JTextArea txtAreaKet;
     private javax.swing.JTextField txtJumlah;
     // End of variables declaration//GEN-END:variables
